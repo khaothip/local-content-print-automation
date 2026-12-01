@@ -12,6 +12,10 @@ Thai import tax benefits.
 > can translate a real operational pain point into a working technical solution — including recognizing
 > when a further automation attempt (see Section 4) wasn't worth keeping.
 
+![Project summary slide: background, KPI, current flow vs to-be flow](/Image/project_slide.png)
+
+*Project summary slide: current flow vs. to-be flow, with the estimated time per step.*
+
 ---
 
 ## 1. Business Background
@@ -34,11 +38,12 @@ audited.[^3]
 [^2]: [PwC Thailand Tax Alert #02/2026](https://www.pwc.com/th/en/tax/tax-alert/2026/eng/pwc-thailand-tax-alert-02-2026.pdf) — citing Clause 16 of Customs Notification No. 246/2564; see also [Bangkok Post, "Customs addresses local content loophole"](https://www.bangkokpost.com/business/general/3207990/customs-addresses-local-content-loophole). Note: as of early 2026, Thai Customs has been reviewing potential changes to how local content is calculated for this exemption, so the exact criteria may evolve.
 [^3]: [Thai Customs Free Zone — Jus Laws & Business](https://www.juslaws.com/business-commercial/thai-customs-free-zone)
 
-Each cycle, the FZ team supplies a single Excel file listing every Import Entry number + Invoice
-combination that needs a matched, printed set — typically **150+ line items per cycle**, roughly
-**25 cycles per year**. Manually, this meant opening each (sometimes 10+ page) Import Entry PDF, working
-out which page a given line item was on, and assembling it with the matching Invoice — measured at an
-average of **5,100 minutes (~85 hours) per year**.
+For each product model, the FZ team supplies a single Excel file (a BOM part list) listing every Import
+Entry number + Invoice combination that needs a matched, printed set — on average **141 declared line
+items, 26 Import Entry PDFs and 42 invoices per model**, about **25 models per year** (74 models over
+2023-2025, divided by 3). Manually, this meant opening each (sometimes 10+ page) Import Entry PDF, working
+out which page a given line item was on, and assembling it with the matching Invoice — estimated at
+**5,100 minutes (~85 hours) per year** (step-by-step breakdown in Section 5).
 
 ## 2. What the Pipeline Does
 
@@ -66,7 +71,7 @@ joining with the Excel data.
 ![Extracted entry number and page count for each PDF](/Image/find%20page%20count.png)
 
 **2. Load the FZ team's Excel records**
-Each cycle, the FZ team supplies a single Excel file — one row per declared line item. It's read
+For each model, the FZ team supplies a single Excel file — one row per declared line item. It's read
 directly into a pandas DataFrame, and `Declare line` is safely coerced to an integer, since raw exports
 frequently contain blanks or text-formatted numbers.
 
@@ -89,7 +94,7 @@ line item's page, and the second-to-last page — the three pages that ever matt
 **4. Merge into one print-ready file**
 For each shipment, the pipeline pulls the relevant Import Entry page(s), appends the matching Invoice
 PDF, and merges everything into one combined PDF (`combined_output.pdf`, via `PyMuPDF`/`fitz`) —
-replacing what used to be manual, page-by-page lookup and assembly across 150+ line items each cycle.
+replacing what used to be manual, page-by-page lookup and assembly across ~141 line items per model.
 
 ![Combined, print-ready PDF output](/Image/combined%20PDF.png)
 
@@ -107,7 +112,7 @@ The notebook mirrors the flow above section by section:
 3. Matching → Calculate
 4. Merge PDF → Convert to `combined_output.pdf`
 
-This is the part that actually runs each cycle and is responsible for the time savings in
+This is the part that actually runs for each model and is responsible for the time savings in
 [Section 5](#5-measured-impact). A fifth section, **"Attempt 1 (failed): Highlight whole PDF block"**, is
 a single, separate experiment layered on top of the working pipeline — not part of production — and is
 the subject of Section 4.
@@ -164,23 +169,40 @@ highlighter marking the printed page by hand — that step likely stays regardle
 from the pipeline could at least point the reviewer straight to the right line, cutting the time spent
 searching the page for what to highlight rather than eliminating the highlighting step itself.
 
-## 5. Measured Impact
+## 5. Estimated Impact
 
 | Metric | Manual process | Automated pipeline | Change |
 |---|---|---|---|
-| Time per year (25 cycles × 150+ items) | 5,100 min (~85.0 hrs) | 1,343.5 min (~22.39 hrs) | **−62.61 hrs/year** |
-| Time per cycle | ~204 min (~3.4 hrs) | ~53.7 min | **−73.7%** |
+| Time per model | ~204 min (~3.4 hrs) | ~53.7 min (~0.9 hrs) | **−73.7%** |
+| Time per year (~25 models) | 5,100 min (~85.0 hrs) | 1,343.5 min (~22.4 hrs) | **−62.6 hrs/year** |
 | Equivalent monthly savings | — | — | **~5 hrs/month** |
 
-> Each cycle produces a single combined PDF file (`combined_output.pdf`) containing every matched Import
-> Entry page + Invoice set for all 150+ line items — the pipeline runs once per cycle, not once per line
-> item, which is a large part of why the per-cycle time drops so sharply.
+**How the per-model numbers were built** (using the averages of 26 entries, 42 invoices and 141 line items):
 
-The reduction comes from eliminating manual page-lookup and cross-referencing entirely — the pipeline now
-does that instantly for all 150+ line items at once. The remaining ~22.4 hours/year is what's left of the
-process: running the pipeline itself, plus the manual steps that stayed on purpose — opening and
-reviewing the combined file, printing it, and highlighting each relevant line by hand (Section 4). None
-of that residual time is the old per-item lookup work anymore.
+| Step | Manual | With pipeline |
+|---|---|---|
+| Remove duplicate entry / invoice numbers from the Excel list | 0.5 min | 0.5 min |
+| Download entry PDFs from Gmail (0.19 min x 26) | 4.94 min | 4.94 min |
+| Download invoice PDFs from Gmail (1.1 min x 42) | 46.2 min | 46.2 min |
+| Print the selected entry pages (0.83 min x 141 lines) | 117.03 min | |
+| Print invoices shuffled with the entry pages (0.25 min x 141) | 35.25 min | |
+| Pipeline: print entry pages and invoices together | | 2.12 min |
+| **Total** | **~204 min** | **~53.7 min** |
+
+> Each model produces a single combined PDF file (`combined_output.pdf`) containing every matched Import
+> Entry page + Invoice set for all ~141 line items — the pipeline runs once per model, not once per line
+> item, which is a large part of why the time drops so sharply.
+
+**Measurement note:** the per-unit times (minutes per entry, per invoice, per printed part, and for the
+pipeline run) are my own rough estimates from a single timing, not a controlled study, so treat the totals
+as estimates of the order of magnitude rather than exact figures.
+
+**Where the remaining time goes:** the automated step itself is small (about 2 minutes, replacing about
+152 minutes of printing and arranging). Most of the remaining ~54 minutes per model is **downloading the
+PDFs from Gmail by hand (about 51 minutes)**, which makes it the obvious next step to automate. The manual
+step of arranging document sets by part code disappears in the new flow because the pipeline outputs the
+sets already in order; the final run-the-number-and-highlight check (Section 4) is done by hand in both
+flows and is not counted in either total.
 
 ## 6. Tech Stack
 
@@ -206,7 +228,8 @@ of that residual time is the old per-item lookup work anymore.
 
 > **Note on data:** This repository does not include any real customs documents, shipment records, or
 > company file paths — those have been replaced with placeholder paths and sample values, since the
-> original data is confidential business/customs information. The notebook is shared to demonstrate the
+> original data is confidential business/customs information. Screenshots in `Image/` have been censored by
+> hand for the same reason. The notebook is shared to demonstrate the
 > logic and approach, not to be run as-is against production data.
 
 ## 8. Limitations
@@ -230,6 +253,12 @@ jupyter notebook notebooks/import_entry_processing_pipeline.ipynb
 
 Update the placeholder folder paths (`<YOUR_PATH>`) at the top of each relevant cell to point to your own
 Import Entry PDFs, Invoice PDFs, and Excel record file before running.
+
+## 10. AI Assistance
+
+The first version of the notebook code was written with help from ChatGPT, then adapted by me to the real
+documents and used in my day-to-day import work. Claude (Anthropic) helped review this README and the
+time-saving calculation. I can explain every step of the pipeline.
 
 ---
 
