@@ -112,9 +112,10 @@ Two things worth knowing when reading these numbers:
   sets already in order). It has no time listed in the manual total, so the saving is not overstated by it.
   The final run-the-number-and-highlight check is done by hand in both flows and is not counted in either total.
 
-<!-- TODO(owner): how were the per-unit times (0.19, 1.1, 0.83, 0.25 min, and 2.12 min for the pipeline) measured: stopwatch on how many samples? -->
-
-<!-- TODO(owner): the slide's total for the pipeline flow is 53.74 min but its rows add up to 53.76; confirm which is intended. -->
+**Measurement note:** the per-unit times (minutes per entry, per invoice, per printed part, and for the
+pipeline run) are my own rough estimates from a single timing, not a controlled study, so treat the totals
+as estimates of the order of magnitude rather than exact figures. Totals are rounded (about 53.7 min per
+model with the pipeline).
 
 
 ## 5. An experiment that was not adopted: auto-highlighting
