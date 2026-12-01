@@ -7,8 +7,12 @@ operations team.
 **Result:** time per model cut from ~204 min to ~54 min (**−73.7%**), about **63 hours saved per year**
 (~25 models/year, each averaging 26 entry PDFs, 42 invoices and 141 declared line items).
 
-> Built from a real workflow problem during my work in import operations. All data in this repository is
-> **synthetic**; no real customs documents, company paths or figures are included.
+> Built from a real workflow problem during my work in import operations. The demo data and tests are
+> **synthetic** (no real customs documents or company paths); the time figures come from the real workflow.
+
+![Project summary slide: background, KPI, current vs to-be flow](docs/images/project_slide.png)
+
+*Project summary slide: current flow vs. to-be flow with per-step times.*
 
 ```bash
 pip install -e ".[dev]"
