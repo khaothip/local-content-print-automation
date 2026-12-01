@@ -4,8 +4,8 @@ Python pipeline that turns an Excel list of declared line items into **one print
 customs Import Entry pages and invoices, supporting Thai **Local Content** filings for a Free Zone (FZ)
 operations team.
 
-**Result:** time per cycle cut from ~204 min to ~54 min (**−73.7%**), about **63 hours saved per year**
-(25 cycles/year × 150+ line items per cycle).
+**Result:** time per model cut from ~204 min to ~54 min (**−73.7%**), about **63 hours saved per year**
+(~25 models/year, each averaging 26 entry PDFs, 42 invoices and 141 declared line items).
 
 > Built from a real workflow problem during my work in import operations. All data in this repository is
 > **synthetic**; no real customs documents, company paths or figures are included.
@@ -25,7 +25,8 @@ to qualify for the exemption.[^1] Because the calculation has been disputed and 
 retroactively, FZ teams must be able to produce the supporting **Import Entry (ใบขนสินค้าขาเข้า)** and
 **Invoice** paperwork whenever a filing is reviewed.[^2]
 
-Each cycle the FZ team sends one Excel file (one row per declared line, 150+ rows). Manually, someone opened
+For each product model the FZ team sends one Excel file (a BOM part list, about 141 declared lines on
+average). Manually, someone opened
 each Import Entry PDF (often 10+ pages, some over 100), worked out which page a line was on, and assembled
 it with the invoice by hand.
 
@@ -83,15 +84,38 @@ which could print the wrong page without warning; the refactor removed that.
 
 ## 4. Impact
 
-| Metric | Manual | Pipeline | Change |
+| Metric | Manual | With pipeline | Change |
 |---|---|---|---|
-| Time per year (25 cycles × 150+ items) | 5,100 min (85.0 h) | 1,343.5 min (22.4 h) | **−62.6 h** |
-| Time per cycle | ~204 min | ~53.7 min | **−73.7%** |
+| Time per model | ~204 min (4 h) | ~53.7 min (0.9 h) | **−73.7%** |
+| Time per year (~25 models) | 5,100 min (85.0 h) | 1,343.5 min (22.4 h) | **−62.6 h** (~5 h/month) |
 
-<!-- TODO(owner): add how the 5,100 min baseline and 1,343.5 min were measured (who timed, how many cycles, what counts as "pipeline" time). Reviewers will ask. -->
+**How the numbers were built** (per model, using averages of 26 entries, 42 invoices and 141 line items):
 
-The remaining ~22 hours/year is running the pipeline plus steps deliberately kept manual: reviewing the
-combined file, printing it, and highlighting the relevant line by hand.
+| Step | Manual | With pipeline |
+|---|---|---|
+| Remove duplicate entry / invoice numbers from the Excel list | 0.5 min | 0.5 min |
+| Download entry PDFs from Gmail (0.19 min × 26) | 4.94 min | 4.94 min |
+| Download invoice PDFs from Gmail (1.1 min × 42) | 46.2 min | 46.2 min |
+| Print the selected entry pages (0.83 min × 141 lines) | 117.03 min | |
+| Print invoices shuffled with the entry pages (0.25 min × 141) | 35.25 min | |
+| Pipeline: print entry pages and invoices together | | 2.12 min |
+| **Total** | **≈ 204 min** | **≈ 53.7 min** |
+
+The yearly volume is the 2023-2025 average: 74 models ÷ 3 years ≈ 25 models/year.
+
+Two things worth knowing when reading these numbers:
+
+- The automated step itself is small (about 2 min, replacing about 152 min of printing). What remains of the
+  54 min is mostly **downloading PDFs from Gmail by hand (about 51 min)**, so that is the next step to
+  automate.
+- The manual step of arranging document sets by part code disappears in the new flow (the pipeline outputs
+  sets already in order). It has no time listed in the manual total, so the saving is not overstated by it.
+  The final run-the-number-and-highlight check is done by hand in both flows and is not counted in either total.
+
+<!-- TODO(owner): how were the per-unit times (0.19, 1.1, 0.83, 0.25 min, and 2.12 min for the pipeline) measured: stopwatch on how many samples? -->
+
+<!-- TODO(owner): the slide's total for the pipeline flow is 53.74 min but its rows add up to 53.76; confirm which is intended. -->
+
 
 ## 5. An experiment that was not adopted: auto-highlighting
 
