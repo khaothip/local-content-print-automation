@@ -17,9 +17,3 @@ Thumbs.db
 *.xlsx
 *.xls
 data/
-
-# Packaging
-*.egg-info/
-build/
-dist/
-.pytest_cache/
